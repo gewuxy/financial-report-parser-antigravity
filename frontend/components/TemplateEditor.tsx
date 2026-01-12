@@ -22,6 +22,7 @@ export default function TemplateEditor({ onSelect }: { onSelect: (id: string) =>
 
     // New Field State
     const [newField, setNewField] = useState<TemplateField>({ key: "", label: "", type: "currency", unit: "", description: "" });
+    const [editingFieldIndex, setEditingFieldIndex] = useState<number | null>(null);
 
     useEffect(() => {
         fetchTemplates();
@@ -44,17 +45,30 @@ export default function TemplateEditor({ onSelect }: { onSelect: (id: string) =>
         setIsEditing(false);
     };
 
-    const handleAddField = () => {
+    const handleSaveField = () => {
         if (!newField.key || !newField.label) return;
         if (!currentTemplate) return;
 
+        let updatedFields = [...currentTemplate.fields];
+        if (editingFieldIndex !== null) {
+            updatedFields[editingFieldIndex] = newField;
+        } else {
+            updatedFields.push(newField);
+        }
+
         const updatedTemplate = {
             ...currentTemplate,
-            fields: [...currentTemplate.fields, newField]
+            fields: updatedFields
         };
 
         updateTemplate(updatedTemplate);
         setNewField({ key: "", label: "", type: "currency", unit: "", description: "" });
+        setEditingFieldIndex(null);
+    };
+
+    const handleEditField = (field: TemplateField, idx: number) => {
+        setNewField(field);
+        setEditingFieldIndex(idx);
     };
 
     const handleDeleteField = (idx: number) => {
@@ -118,7 +132,15 @@ export default function TemplateEditor({ onSelect }: { onSelect: (id: string) =>
 
                 <div className="flex flex-wrap gap-2">
                     {currentTemplate?.fields.map((field, idx) => (
-                        <div key={`${field.key}-${idx}`} className="group relative px-3 py-1 bg-white border border-gray-200 rounded-lg text-sm text-gray-600 shadow-sm flex items-center gap-2 hover:border-blue-300 transition-colors">
+                        <div
+                            key={`${field.key}-${idx}`}
+                            onClick={() => isEditing && handleEditField(field, idx)}
+                            className={`group relative px-3 py-1 bg-white border rounded-lg text-sm text-gray-600 shadow-sm flex items-center gap-2 transition-colors cursor-pointer
+                                ${editingFieldIndex === idx
+                                    ? 'border-blue-500 ring-2 ring-blue-500/20'
+                                    : 'border-gray-200 hover:border-blue-300'
+                                }`}
+                        >
                             <div className="flex flex-col">
                                 <span className="font-medium text-gray-800">
                                     {field.label}
@@ -140,9 +162,11 @@ export default function TemplateEditor({ onSelect }: { onSelect: (id: string) =>
 
                 {isEditing && (
                     <div className="mt-6 pt-4 border-t border-gray-200">
-                        <h4 className="text-xs font-semibold uppercase text-gray-400 mb-3">Add New Field</h4>
-                        <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
-                            <div>
+                        <h4 className="text-xs font-semibold uppercase text-gray-400 mb-3">
+                            {editingFieldIndex !== null ? "Edit Field" : "Add New Field"}
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-11 gap-3 items-end">
+                            <div className="md:col-span-3">
                                 <label className="text-xs text-gray-400 mb-1 block">Display Label</label>
                                 <input
                                     placeholder="e.g. Total Revenue"
@@ -151,7 +175,7 @@ export default function TemplateEditor({ onSelect }: { onSelect: (id: string) =>
                                     onChange={(e) => setNewField({ ...newField, label: e.target.value })}
                                 />
                             </div>
-                            <div>
+                            <div className="md:col-span-3">
                                 <label className="text-xs text-gray-400 mb-1 block">JSON Key</label>
                                 <input
                                     placeholder="e.g. total_revenue"
@@ -160,7 +184,7 @@ export default function TemplateEditor({ onSelect }: { onSelect: (id: string) =>
                                     onChange={(e) => setNewField({ ...newField, key: e.target.value })}
                                 />
                             </div>
-                            <div>
+                            <div className="md:col-span-2">
                                 <label className="text-xs text-gray-400 mb-1 block">Type</label>
                                 <select
                                     className="w-full p-2 bg-white rounded-lg text-sm border border-gray-200 focus:ring-2 focus:ring-blue-500/20 outline-none"
@@ -173,13 +197,41 @@ export default function TemplateEditor({ onSelect }: { onSelect: (id: string) =>
                                     <option value="date">Date</option>
                                 </select>
                             </div>
-                            <button
-                                onClick={handleAddField}
-                                disabled={!newField.key || !newField.label}
-                                className="p-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                            >
-                                Add Field
-                            </button>
+                            <div className="md:col-span-1">
+                                <label className="text-xs text-gray-400 mb-1 block">Unit</label>
+                                <select
+                                    className="w-full p-2 bg-white rounded-lg text-sm border border-gray-200 focus:ring-2 focus:ring-blue-500/20 outline-none"
+                                    value={newField.unit || ""}
+                                    onChange={(e) => setNewField({ ...newField, unit: e.target.value })}
+                                >
+                                    <option value="">-</option>
+                                    <option value="%">%</option>
+                                    <option value="千">千</option>
+                                    <option value="万">万</option>
+                                    <option value="百万">百万</option>
+                                    <option value="亿">亿</option>
+                                </select>
+                            </div>
+                            <div className="md:col-span-2 flex gap-2">
+                                <button
+                                    onClick={handleSaveField}
+                                    disabled={!newField.key || !newField.label}
+                                    className="flex-1 p-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                >
+                                    {editingFieldIndex !== null ? "Save" : "Add"}
+                                </button>
+                                {editingFieldIndex !== null && (
+                                    <button
+                                        onClick={() => {
+                                            setEditingFieldIndex(null);
+                                            setNewField({ key: "", label: "", type: "currency", unit: "", description: "" });
+                                        }}
+                                        className="p-2 bg-gray-200 text-gray-600 rounded-lg text-sm font-medium hover:bg-gray-300 transition-colors"
+                                    >
+                                        Cancel
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     </div>
                 )}

@@ -20,12 +20,17 @@ The backend requires Python and must be started first.
 **Command**:
 ```powershell
 cd backend
+# Windows
 py -m uvicorn main:app --reload
-### Or directly:
-py -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
-taskkill /PID 25500 /F
+
+# macOS / Linux
+./venv/bin/python3 -m uvicorn main:app --reload
 ```
-*Note: We use `py -m` to ensure the correct Python environment is used.*
+### Or directly:
+```bash
+uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+```
+*Note: Make sure your virtual environment is active or dependencies are installed.*
 
 ### 2. Frontend (Next.js)
 The frontend is a React application built with Next.js.
