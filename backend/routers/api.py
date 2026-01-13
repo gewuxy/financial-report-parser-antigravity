@@ -4,6 +4,8 @@ from models import Template, FinancialData, SyncConfig, TemplateField
 from services.pdf_extractor import extract_text_from_pdf
 from services.llm_parser import parse_with_llm
 from services.feishu_sync import sync_to_feishu
+from services.translator import translate_to_key
+from pydantic import BaseModel
 
 router = APIRouter()
 
@@ -35,6 +37,14 @@ TEMPLATES = [
         ]
     )
 ]
+
+class TranslationRequest(BaseModel):
+    text: str
+
+@router.post("/translate")
+def translate_text(request: TranslationRequest):
+    key = translate_to_key(request.text)
+    return {"key": key}
 
 @router.post("/parse", response_model=FinancialData)
 async def parse_report(file: UploadFile = File(...), template_id: str = "default"):
@@ -73,6 +83,14 @@ def update_template(template_id: str, template: Template):
                 template.id = template_id
             TEMPLATES[i] = template
             return template
+    raise HTTPException(status_code=404, detail="Template not found")
+
+@router.delete("/templates/{template_id}")
+def delete_template(template_id: str):
+    for i, t in enumerate(TEMPLATES):
+        if t.id == template_id:
+            deleted = TEMPLATES.pop(i)
+            return {"status": "success", "deleted": deleted}
     raise HTTPException(status_code=404, detail="Template not found")
 
 

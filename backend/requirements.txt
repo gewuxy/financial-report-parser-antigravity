@@ -1,13 +1,5 @@
 fastapi
 uvicorn
 python-multipart
-pdfplumber
-requests
-pydantic
-openai
-jinja2
-python-docx
-xlsxwriter
-pandas
-openpyxl
-aiofiles
+pypdf
+deep-translator
